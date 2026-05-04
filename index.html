@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Week Hours Planner</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="planner-shell">
+      <header class="planner-header">
+        <h1>one week in my life (168 hours)</h1>
+        <div class="controls-row">
+          <div class="start-control">
+            <label for="startHour">first tile</label>
+            <output id="startHourLabel" for="startHour">06a</output>
+            <input id="startHour" type="range" min="0" max="24" step="1" value="6" />
+          </div>
+          <div class="file-actions">
+            <button id="saveButton" class="paper-button" type="button">Save</button>
+            <button id="loadButton" class="paper-button" type="button">Load</button>
+            <input id="loadFile" type="file" accept="application/json,.json,.week-hours.json" hidden />
+          </div>
+        </div>
+      </header>
+
+      <section class="board-wrap" aria-label="Week planner">
+        <div id="weekBoard" class="week-board"></div>
+      </section>
+
+      <section class="type-tray" aria-label="Hour types">
+        <div id="typeList" class="type-list"></div>
+        <button id="addTypeButton" class="type-tile add-type" type="button" aria-label="Add hour type">
+          <span>+</span>
+        </button>
+      </section>
+
+      <div class="clean-actions">
+        <button id="cleanAllButton" class="paper-button clean-all-button" type="button">Clean all</button>
+      </div>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
