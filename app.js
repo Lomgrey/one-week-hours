@@ -94,6 +94,18 @@ window.addEventListener("mouseup", () => {
 });
 
 window.addEventListener("keydown", (event) => {
+  if (isSaveShortcut(event)) {
+    event.preventDefault();
+    savePlan();
+    return;
+  }
+
+  if (isLoadShortcut(event)) {
+    event.preventDefault();
+    loadFile.click();
+    return;
+  }
+
   if (event.code === "Space" && !isTextInput(event.target)) {
     spacePressed = true;
     event.preventDefault();
@@ -178,8 +190,8 @@ function renderTypes() {
   types.forEach((type) => {
     const tile = document.createElement("div");
     tile.className = `type-tile${type.id === selectedTypeId ? " selected" : ""}`;
-    tile.style.setProperty("--swatch", type.color);
-    tile.style.setProperty("--swatch-stroke", shade(type.color, -36, 0.64));
+    tile.style.setProperty("--swatch", tint(type.color, 88));
+    tile.style.setProperty("--swatch-stroke", shade(type.color, 0, 0.42));
     tile.style.setProperty("--swatch-fine-stroke", shade(type.color, -58, 0.38));
 
     const selectButton = document.createElement("button");
@@ -427,8 +439,8 @@ function getType(typeId) {
 
 function applyCellStyle(cell, type, day, hour) {
   const color = type ? type.color : "#e8e6df";
-  cell.style.setProperty("--fill", color);
-  cell.style.setProperty("--stroke", shade(color, -38, 0.66));
+  cell.style.setProperty("--fill", tint(color, type ? 88 : 42));
+  cell.style.setProperty("--stroke", shade(color, type ? 0 : -24, type ? 0.42 : 0.34));
   cell.style.setProperty("--fine-stroke", shade(color, -56, 0.36));
   cell.style.setProperty("--tilt", `${(((day + 1) * (hour + 3)) % 5 - 2) * 0.34}deg`);
 }
@@ -451,6 +463,14 @@ function isTypeShortcut(event) {
     !event.metaKey &&
     !isTextInput(event.target)
   );
+}
+
+function isSaveShortcut(event) {
+  return event.key.toLowerCase() === "s" && (event.metaKey || event.ctrlKey) && !event.altKey;
+}
+
+function isLoadShortcut(event) {
+  return event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey) && !event.altKey;
 }
 
 function deleteSpaces(value) {
@@ -484,6 +504,18 @@ function shade(hex, amount, alpha = 1) {
   const g = clamp(parseInt(parsed.slice(2, 4), 16) + amount, 0, 255);
   const b = clamp(parseInt(parsed.slice(4, 6), 16) + amount, 0, 255);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function tint(hex, amount) {
+  const parsed = hex.replace("#", "");
+  const r = mixWithWhite(parseInt(parsed.slice(0, 2), 16), amount);
+  const g = mixWithWhite(parseInt(parsed.slice(2, 4), 16), amount);
+  const b = mixWithWhite(parseInt(parsed.slice(4, 6), 16), amount);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function mixWithWhite(channel, amount) {
+  return Math.round(channel + (255 - channel) * (amount / 100));
 }
 
 function hslToHex(h, s, l) {
