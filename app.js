@@ -375,7 +375,7 @@ async function loadPlan(event) {
     grid = normalized.grid;
     render();
   } catch (error) {
-    window.alert("This file does not look like a saved one-week-hours plan.");
+    window.alert("This file does not look like a saved One Week Hours plan.");
   } finally {
     loadFile.value = "";
   }
