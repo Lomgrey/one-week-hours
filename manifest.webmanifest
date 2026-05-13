@@ -1,6 +1,6 @@
 {
-  "name": "Week Hours Planner",
-  "short_name": "Week Planner",
+  "name": "one-week-hours",
+  "short_name": "one-week-hours",
   "description": "A simple local-first planner for mapping one week across 168 hours.",
   "start_url": "./",
   "scope": "./",
