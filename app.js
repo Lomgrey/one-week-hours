@@ -42,6 +42,12 @@ const startHourLabel = document.querySelector("#startHourLabel");
 
 render();
 
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js");
+  });
+}
+
 startHourInput.addEventListener("input", () => {
   startHour = Number(startHourInput.value) % 24;
   renderBoard();

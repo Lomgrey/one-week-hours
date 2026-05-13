@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Week Hours Planner">
+  <rect width="512" height="512" rx="76" fill="#f7f7f4"/>
+  <rect x="78" y="94" width="356" height="324" rx="18" fill="#ffffff" stroke="#242424" stroke-width="18"/>
+  <g stroke="#242424" stroke-width="10" opacity="0.45">
+    <path d="M154 94v324"/>
+    <path d="M230 94v324"/>
+    <path d="M306 94v324"/>
+    <path d="M382 94v324"/>
+    <path d="M78 172h356"/>
+    <path d="M78 250h356"/>
+    <path d="M78 328h356"/>
+  </g>
+  <rect x="100" y="116" width="52" height="52" rx="8" fill="#f16f70"/>
+  <rect x="176" y="116" width="52" height="52" rx="8" fill="#58b957"/>
+  <rect x="252" y="194" width="52" height="52" rx="8" fill="#9f6eea"/>
+  <rect x="328" y="272" width="52" height="52" rx="8" fill="#e5cf29"/>
+  <rect x="100" y="350" width="52" height="52" rx="8" fill="#4aa8d8"/>
+</svg>
