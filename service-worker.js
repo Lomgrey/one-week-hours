@@ -1,4 +1,4 @@
-const CACHE_NAME = "one-week-hours-v1";
+const CACHE_NAME = "one-week-hours-v2";
 const ASSETS = [
   "./",
   "./index.html",

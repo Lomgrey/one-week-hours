@@ -1,4 +1,6 @@
 const days = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+const stateCookieName = "one-week-hours-plan";
+const stateCookieMaxAge = 60 * 60 * 24 * 365;
 
 const colorPool = [
   "#f16f70",
@@ -40,6 +42,7 @@ const loadFile = document.querySelector("#loadFile");
 const startHourInput = document.querySelector("#startHour");
 const startHourLabel = document.querySelector("#startHourLabel");
 
+loadSavedPlan();
 render();
 
 if ("serviceWorker" in navigator) {
@@ -52,6 +55,7 @@ startHourInput.addEventListener("input", () => {
   startHour = Number(startHourInput.value) % 24;
   renderBoard();
   updateStartHourLabel();
+  saveCurrentPlan();
 });
 
 addTypeButton.addEventListener("click", () => {
@@ -72,6 +76,7 @@ addTypeButton.addEventListener("click", () => {
   types = [...types, newType];
   selectedTypeId = newType.id;
   renderTypes();
+  saveCurrentPlan();
 });
 
 cleanAllButton.addEventListener("click", cleanAllTiles);
@@ -124,6 +129,7 @@ window.addEventListener("keydown", (event) => {
     if (types[typeIndex]) {
       selectedTypeId = types[typeIndex].id;
       renderTypes();
+      saveCurrentPlan();
       event.preventDefault();
     }
   }
@@ -207,6 +213,7 @@ function renderTypes() {
     selectButton.addEventListener("click", () => {
       selectedTypeId = type.id;
       renderTypes();
+      saveCurrentPlan();
     });
     selectButton.addEventListener("dblclick", () => {
       renameType(type.id);
@@ -291,6 +298,7 @@ function paintCell(cell) {
   lastPaintKey = paintKey;
   grid[day][hour] = nextTypeId;
   applyCellStyle(cell, getType(nextTypeId), day, hour);
+  saveCurrentPlan();
 }
 
 function deleteType(typeId) {
@@ -306,6 +314,7 @@ function deleteType(typeId) {
   }
 
   render();
+  saveCurrentPlan();
 }
 
 function renameType(typeId) {
@@ -329,6 +338,7 @@ function renameType(typeId) {
 
   types = types.map((type) => (type.id === typeId ? { ...type, name: cleanName } : type));
   renderTypes();
+  saveCurrentPlan();
 }
 
 function cleanAllTiles() {
@@ -337,17 +347,11 @@ function cleanAllTiles() {
   isClearing = false;
   lastPaintKey = "";
   renderBoard();
+  saveCurrentPlan();
 }
 
 function savePlan() {
-  const payload = {
-    version: 1,
-    savedAt: new Date().toISOString(),
-    startHour,
-    selectedTypeId,
-    types,
-    grid
-  };
+  const payload = makePlanPayload();
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -374,11 +378,138 @@ async function loadPlan(event) {
     startHour = normalized.startHour;
     grid = normalized.grid;
     render();
+    saveCurrentPlan();
   } catch (error) {
     window.alert("This file does not look like a saved One Week Hours plan.");
   } finally {
     loadFile.value = "";
   }
+}
+
+function loadSavedPlan() {
+  const savedPlan = readCookie(stateCookieName);
+
+  if (!savedPlan) {
+    return;
+  }
+
+  try {
+    const normalized = normalizeSavedPlan(parseCookiePayload(savedPlan));
+    types = normalized.types;
+    selectedTypeId = normalized.selectedTypeId;
+    startHour = normalized.startHour;
+    grid = normalized.grid;
+  } catch (error) {
+    clearSavedPlan();
+  }
+}
+
+function saveCurrentPlan() {
+  try {
+    const encoded = encodeCookiePayload(makeCookiePayload());
+    document.cookie = `${stateCookieName}=${encoded}; max-age=${stateCookieMaxAge}; path=/; SameSite=Lax`;
+  } catch (error) {
+    console.warn("Could not save the current plan in cookies.", error);
+  }
+}
+
+function clearSavedPlan() {
+  document.cookie = `${stateCookieName}=; max-age=0; path=/; SameSite=Lax`;
+}
+
+function readCookie(name) {
+  const prefix = `${name}=`;
+  const match = document.cookie
+    .split(";")
+    .map((cookie) => cookie.trim())
+    .find((cookie) => cookie.startsWith(prefix));
+
+  return match ? match.slice(prefix.length) : "";
+}
+
+function makePlanPayload() {
+  return {
+    version: 1,
+    savedAt: new Date().toISOString(),
+    startHour,
+    selectedTypeId,
+    types,
+    grid
+  };
+}
+
+function makeCookiePayload() {
+  const typeIndexes = new Map(types.map((type, index) => [type.id, index]));
+  const selectedIndex = types.findIndex((type) => type.id === selectedTypeId);
+
+  return {
+    v: 1,
+    a: new Date().toISOString(),
+    h: startHour,
+    s: selectedIndex >= 0 ? selectedIndex : 0,
+    t: types.map((type) => [type.id, type.name, type.color]),
+    g: grid.map((row) =>
+      row.map((typeId) => (typeIndexes.has(typeId) ? typeIndexes.get(typeId) : null))
+    )
+  };
+}
+
+function normalizeSavedPlan(data) {
+  if (data && Array.isArray(data.types) && Array.isArray(data.grid)) {
+    return normalizePlan(data);
+  }
+
+  return normalizePlan(expandCookiePayload(data));
+}
+
+function expandCookiePayload(data) {
+  if (!data || !Array.isArray(data.t) || !Array.isArray(data.g)) {
+    throw new Error("Invalid saved plan");
+  }
+
+  const expandedTypes = data.t.map((type) => ({
+    id: type[0],
+    name: type[1],
+    color: type[2]
+  }));
+  const selectedType = expandedTypes[Number.isInteger(data.s) ? data.s : 0];
+  const expandedGrid = days.map((_, dayIndex) => {
+    const row = Array.isArray(data.g[dayIndex]) ? data.g[dayIndex] : [];
+
+    return Array.from({ length: 24 }, (_, hour) => {
+      const typeIndex = row[hour];
+      return Number.isInteger(typeIndex) && expandedTypes[typeIndex] ? expandedTypes[typeIndex].id : null;
+    });
+  });
+
+  return {
+    types: expandedTypes,
+    selectedTypeId: selectedType ? selectedType.id : undefined,
+    startHour: data.h,
+    grid: expandedGrid
+  };
+}
+
+function encodeCookiePayload(payload) {
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function parseCookiePayload(value) {
+  try {
+    return decodeCookiePayload(value);
+  } catch (error) {
+    return JSON.parse(decodeURIComponent(value));
+  }
+}
+
+function decodeCookiePayload(value) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const paddedBase64 = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+  const binary = atob(paddedBase64);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 
 function normalizePlan(data) {
